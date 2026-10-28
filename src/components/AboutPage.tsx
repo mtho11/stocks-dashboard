@@ -14,7 +14,7 @@ const STEPS: Step[] = [
   {
     title: '1. Pick a stock group',
     image: '01-overview.png',
-    body: "The dropdown in the top-left switches between nine built-in groups — Jensen's AI Cake (a hand-picked AI/deep-tech watchlist), Nasdaq 100, Dow 30, Finance, Oil & Energy, Healthcare, Biotech, Retail, and IA12 — plus any custom lists you've created. Every column, chart, and stat updates instantly for whichever group is active.",
+    body: "The dropdown in the top-left switches between ten built-in groups — Jensen's AI Cake (a hand-picked AI/deep-tech watchlist), Nasdaq 100, Dow 30, Finance, Oil & Energy, Healthcare, Biotech, Retail, IA12, and Hyperscalers — plus any custom lists you've created. Every column, chart, and stat updates instantly for whichever group is active.",
   },
   {
     title: '2. Sort any column',
@@ -138,9 +138,9 @@ export function AboutPage() {
         }}>
           <h2 style={{ color: t.textPrimary, fontSize: 18, fontWeight: 700, marginBottom: 10 }}>What this is</h2>
           <p style={{ color: t.textSecondary, fontSize: 14, lineHeight: 1.7, marginBottom: 12 }}>
-            Mike's Market Monitor is a stock-screening dashboard for exploring nine groups of
+            Mike's Market Monitor is a stock-screening dashboard for exploring ten groups of
             stocks — an AI/deep-tech watchlist, the Nasdaq 100, the Dow 30, Finance,
-            Oil &amp; Energy, Healthcare, Biotech, Retail, and IA12 — plus any custom lists you build
+            Oil &amp; Energy, Healthcare, Biotech, Retail, IA12, and Hyperscalers — plus any custom lists you build
             yourself. Every row carries price, market cap, valuation ratios, three return windows
             of sparkline charts, momentum indicators (RSI, RS Rank), moving-average direction, and
             period returns from 1 week out to 6 months. Hover any column header for a quick

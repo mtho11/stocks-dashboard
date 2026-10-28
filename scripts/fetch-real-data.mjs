@@ -22,7 +22,7 @@ const UA = 'Mozilla/5.0'
 
 // ── Load the current (mock or previously-real) content of every list ──────
 // so we have tickers to fetch and a fallback row per ticker if a fetch fails.
-const LIST_FILES = ['nasdaq100', 'dji', 'finance', 'oil', 'healthcare', 'biotech', 'retail', 'ia12']
+const LIST_FILES = ['nasdaq100', 'dji', 'finance', 'oil', 'healthcare', 'biotech', 'retail', 'ia12', 'hyperscalers']
 
 async function loadOriginalRows(name) {
   const entry = join(ROOT, `src/data/${name}.ts`)
@@ -244,6 +244,7 @@ const LIST_META = {
   biotech: { export: 'biotech', label: 'Biotech' },
   retail: { export: 'retail', label: 'Retail' },
   ia12: { export: 'ia12', label: 'IA12' },
+  hyperscalers: { export: 'hyperscalers', label: 'Hyperscalers' },
 }
 
 for (const name of LIST_FILES) {
