@@ -154,6 +154,13 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: CONCURRENCY }, worker))
 
+// Refuse to overwrite the committed snapshot with a mostly-empty one (e.g.
+// Yahoo rate-limiting or blocking this machine).
+if (chartResults.size < ALL_TICKERS.length * 0.9) {
+  console.error(`Only ${chartResults.size}/${ALL_TICKERS.length} charts fetched; keeping existing data files.`)
+  process.exit(1)
+}
+
 const quotes = await fetchQuotes([...chartResults.keys()], await getCrumb())
 process.stderr.write(`\nfetched ${chartResults.size}/${ALL_TICKERS.length} charts, ${Object.keys(quotes).length} quotes\n`)
 

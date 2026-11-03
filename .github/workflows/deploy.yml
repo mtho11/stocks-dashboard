@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Weekday evenings (UTC), after the US close, so chart history is current.
+    - cron: '30 22 * * 1-5'
 
 permissions:
   contents: read
@@ -24,6 +27,10 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # Pull fresh daily market data into the build. If Yahoo is unreachable the
+      # script exits without touching anything and the committed snapshot is used.
+      - run: node scripts/fetch-real-data.mjs
+        continue-on-error: true
       - run: npm run lint
       - run: npm test
       - run: npm run build
