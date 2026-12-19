@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
+
+// CI runners are much slower than a dev machine: loading a price-history chunk
+// alone can exceed Testing Library's 1s default wait.
+configure({ asyncUtilTimeout: 15_000 })
+vi.setConfig({ testTimeout: 30_000 })
 
 // Shared by the UI tests (which opt into jsdom per file). Nothing here touches
 // the network: quote/news requests get an empty payload unless a test overrides.
