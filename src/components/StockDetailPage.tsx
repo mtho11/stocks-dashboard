@@ -62,13 +62,17 @@ function formatDisplayDate(iso: string): string {
   return `${months[parseInt(m) - 1]} ${parseInt(d)}, ${y}`
 }
 
+// The detail page watches a single ticker, so it can poll much faster than the
+// dashboard's 15-minute whole-universe refresh.
+const LIVE_REFRESH_MS = 15_000
+
 export function StockDetailPage({ ticker }: { ticker: string }) {
   const [mode, setMode] = useState<ThemeMode>(getInitialTheme)
   const isDark = mode === 'dark'
   const t = THEMES[mode]
 
   const snapshotStock = ALL_STOCKS_BY_TICKER[ticker.toUpperCase()]
-  const { quotes: liveQuotes, updatedAt: quoteUpdatedAt, isRefreshing: quotesRefreshing, refresh: refreshLiveQuotes } = useLiveQuotes(snapshotStock ? [snapshotStock.ticker] : [])
+  const { quotes: liveQuotes, updatedAt: quoteUpdatedAt, isRefreshing: quotesRefreshing, refresh: refreshLiveQuotes } = useLiveQuotes(snapshotStock ? [snapshotStock.ticker] : [], LIVE_REFRESH_MS)
   const stock = useMemo(
     () => snapshotStock ? mergeLiveQuotes([snapshotStock], liveQuotes)[0] : undefined,
     [snapshotStock, liveQuotes]
@@ -90,21 +94,23 @@ export function StockDetailPage({ ticker }: { ticker: string }) {
   // fall back to the seeded synthetic generator.
   const [barsState, setBarsState] = useState<{ ticker: string; bars: OhlcBar[]; real: boolean } | undefined>()
 
+  // Keyed on the snapshot row (stable) rather than the live-merged `stock`,
+  // which changes identity on every quote tick and would reload the history.
   useEffect(() => {
-    if (!stock) return
+    if (!snapshotStock) return
     let cancelled = false
-    const synthetic = () => generateOhlcHistory(stock.ticker, stock.price, stock.pct1Y, new Date())
+    const synthetic = () => generateOhlcHistory(snapshotStock.ticker, snapshotStock.price, snapshotStock.pct1Y, new Date())
     import('../data/ohlcHistory')
-      .then(m => m.getRealBars(stock.ticker))
+      .then(m => m.getRealBars(snapshotStock.ticker))
       .then(real => {
         if (cancelled) return
-        setBarsState({ ticker: stock.ticker, bars: real ?? synthetic(), real: !!real })
+        setBarsState({ ticker: snapshotStock.ticker, bars: real ?? synthetic(), real: !!real })
       })
       .catch(() => {
-        if (!cancelled) setBarsState({ ticker: stock.ticker, bars: synthetic(), real: false })
+        if (!cancelled) setBarsState({ ticker: snapshotStock.ticker, bars: synthetic(), real: false })
       })
     return () => { cancelled = true }
-  }, [stock])
+  }, [snapshotStock])
 
   const EMPTY_BARS: OhlcBar[] = useMemo(() => [], [])
   const bars = stock && barsState?.ticker === stock.ticker ? barsState.bars : EMPTY_BARS
@@ -125,9 +131,11 @@ export function StockDetailPage({ ticker }: { ticker: string }) {
     const last = bars[bars.length - 1]
     return last.time === currentTime ? [...bars.slice(0, -1), currentBar] : [...bars, currentBar]
   }, [bars, liveQuotes, quoteUpdatedAt, stock])
+  // From the history bars (not chartBars) so a live tick doesn't change the
+  // markers' identity and force a chart rebuild.
   const earningsDates = useMemo(
-    () => stock ? generateEarningsDates(stock.ticker, chartBars) : [],
-    [stock, chartBars]
+    () => snapshotStock ? generateEarningsDates(snapshotStock.ticker, bars) : [],
+    [snapshotStock, bars]
   )
   const nextEarningsDate = useMemo(
     () => stock ? estimateNextEarningsDate(stock.ticker, earningsDates) : undefined,
@@ -171,9 +179,23 @@ export function StockDetailPage({ ticker }: { ticker: string }) {
     window.history.replaceState(null, '', url.pathname + url.search)
   }, [stock, range])
 
+  const hasChart = !!stock
+  const chartTicker = stock?.ticker
   const chartContainerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const barCountRef = useRef(0)
+  // Latest bars (history + live candle), read when the chart is (re)built and
+  // when a live tick is pushed into the existing chart.
+  const chartBarsRef = useRef(chartBars)
+  // Declared before the chart effects so they always see the current value.
+  useEffect(() => { chartBarsRef.current = chartBars }, [chartBars])
+  type ChartSeries = {
+    candle: ISeriesApi<'Candlestick'>
+    ma50: ISeriesApi<'Line'>; ma200: ISeriesApi<'Line'>
+    bollUpper: ISeriesApi<'Line'>; bollBasis: ISeriesApi<'Line'>; bollLower: ISeriesApi<'Line'>
+    rsi: ISeriesApi<'Line'>
+  }
+  const seriesRef = useRef<ChartSeries | null>(null)
 
   function applyRange(label: RangeLabel) {
     setRange(label)
@@ -188,7 +210,8 @@ export function StockDetailPage({ ticker }: { ticker: string }) {
   }
 
   useEffect(() => {
-    if (!stock || !chartContainerRef.current || chartBars.length === 0) return
+    const chartBars = chartBarsRef.current
+    if (!hasChart || !chartContainerRef.current || chartBars.length === 0) return
 
     barCountRef.current = chartBars.length
     const closes = chartBars.map(b => b.close)
@@ -281,12 +304,40 @@ export function StockDetailPage({ ticker }: { ticker: string }) {
       to: chartBars.length - 1 + 2,
     })
 
+    seriesRef.current = {
+      candle: candleSeries, ma50: ma50Series, ma200: ma200Series,
+      bollUpper: bollUpperSeries, bollBasis: bollBasisSeries, bollLower: bollLowerSeries,
+      rsi: rsiSeries,
+    }
+
     return () => {
       chart.remove()
       chartRef.current = null
-      void ma50Series; void ma200Series; void bollUpperSeries; void bollBasisSeries; void bollLowerSeries
+      seriesRef.current = null
     }
-  }, [stock, isDark, t, chartBars, earningsDates])
+    // Rebuilt only for a new ticker/history/theme — live ticks go through the
+    // in-place update effect below so zoom and pane sizes survive them.
+  }, [hasChart, chartTicker, isDark, t, bars, earningsDates])
+
+  // Push the latest live candle (and the indicator values it changes) into the
+  // existing chart without recreating it.
+  useEffect(() => {
+    const series = seriesRef.current
+    if (!series || chartBars.length === 0) return
+    const closes = chartBars.map(b => b.close)
+    const i = chartBars.length - 1
+    const time = chartBars[i].time
+    const ma50 = sma(closes, 50)[i]
+    const ma200 = sma(closes, 200)[i]
+    const boll = bollingerBands(closes, BOLL_PERIOD, BOLL_STDDEV)
+    const rsiValue = rsi(closes, RSI_PERIOD)[i]
+    series.candle.update(chartBars[i])
+    const upd = (s: ISeriesApi<'Line'>, value: number | undefined) => { if (value !== undefined) s.update({ time, value }) }
+    upd(series.ma50, ma50); upd(series.ma200, ma200)
+    upd(series.bollUpper, boll.upper[i]); upd(series.bollBasis, boll.basis[i]); upd(series.bollLower, boll.lower[i])
+    upd(series.rsi, rsiValue)
+    barCountRef.current = chartBars.length
+  }, [chartBars])
 
   if (!stock) {
     return (

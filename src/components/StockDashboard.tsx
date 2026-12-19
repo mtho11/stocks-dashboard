@@ -9,6 +9,7 @@ import { biotech } from '../data/biotech'
 import { retail } from '../data/retail'
 import { ia12 } from '../data/ia12'
 import { hyperscalers } from '../data/hyperscalers'
+import { cybersecurity } from '../data/cybersecurity'
 import { ALL_STOCKS_BY_TICKER, ALL_TICKERS } from '../data/allStocks'
 import type { Stock } from '../types/stock'
 import { Sparkline } from './Sparkline'
@@ -20,8 +21,8 @@ import { navigateTo } from '../utils/nav'
 import { THEMES, THEME_KEY, getInitialTheme, darken, type ThemeMode, type Theme } from '../utils/theme'
 import { mergeLiveQuotes, useLiveQuotes } from '../hooks/useLiveQuotes'
 
-type StockListId = 'ai-cake' | 'nasdaq100' | 'dji' | 'finance' | 'oil' | 'healthcare' | 'biotech' | 'retail' | 'ia12' | 'hyperscalers'
-const STOCK_LIST_IDS: StockListId[] = ['ai-cake', 'nasdaq100', 'dji', 'finance', 'oil', 'healthcare', 'biotech', 'retail', 'ia12', 'hyperscalers']
+type StockListId = 'ai-cake' | 'nasdaq100' | 'dji' | 'finance' | 'oil' | 'healthcare' | 'biotech' | 'retail' | 'ia12' | 'hyperscalers' | 'cybersecurity'
+const STOCK_LIST_IDS: StockListId[] = ['ai-cake', 'nasdaq100', 'dji', 'finance', 'oil', 'healthcare', 'biotech', 'retail', 'ia12', 'hyperscalers', 'cybersecurity']
 function isStockListId(v: string | undefined): v is StockListId {
   return !!v && (STOCK_LIST_IDS as string[]).includes(v)
 }
@@ -37,6 +38,7 @@ const STOCK_LISTS: Record<StockListId, { stocks: Stock[]; title: string }> = {
   'retail':    { stocks: retail,       title: 'Retail' },
   'ia12':      { stocks: ia12,         title: 'IA12' },
   'hyperscalers': { stocks: hyperscalers, title: 'Hyperscalers' },
+  'cybersecurity': { stocks: cybersecurity, title: 'Cyber Security' },
 }
 
 const FAVORITES_KEY = 'stocks-dashboard-favorites'
@@ -461,7 +463,7 @@ export function StockDashboard() {
     if (!ALL_STOCKS_BY_TICKER[ticker]) {
       // Previously a silent no-op — indistinguishable from the button not
       // working at all. Tell the user why instead.
-      setTickerError(`"${ticker}" isn't in AI Cake, Nasdaq 100, Dow 30, Finance, Oil & Energy, Healthcare, Biotech, Retail, IA12, or Hyperscalers, so it can't be added.`)
+      setTickerError(`"${ticker}" isn't in AI Cake, Nasdaq 100, Dow 30, Finance, Oil & Energy, Healthcare, Biotech, Retail, IA12, Hyperscalers, or Cyber Security, so it can't be added.`)
       return
     }
     setCustomLists(prev => prev.map(l =>
@@ -715,6 +717,7 @@ export function StockDashboard() {
             <option value="retail">🛍️ Retail</option>
             <option value="ia12">🚀 IA12</option>
             <option value="hyperscalers">☁️ Hyperscalers</option>
+            <option value="cybersecurity">🔒 Cyber Security</option>
           </optgroup>
           {customLists.length > 0 && (
             <optgroup label="My Lists">

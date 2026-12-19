@@ -112,11 +112,11 @@ async function fetchBatch(tickers: string[]): Promise<LiveQuoteMap> {
   return quotes
 }
 
-async function refreshQuotes(tickers: string[], force = false): Promise<LiveQuoteMap> {
+async function refreshQuotes(tickers: string[], force = false, refreshMs = REFRESH_MS): Promise<LiveQuoteMap> {
   const now = Date.now()
   const due = force
     ? tickers
-    : tickers.filter(ticker => now - (fetchedAtByTicker.get(ticker) ?? 0) >= REFRESH_MS)
+    : tickers.filter(ticker => now - (fetchedAtByTicker.get(ticker) ?? 0) >= refreshMs * 0.8) // slack: a timer tick lands just shy of a full interval
   if (!due.length) return currentQuotes(tickers)
 
   const batches: string[][] = []
@@ -138,7 +138,9 @@ async function refreshQuotes(tickers: string[], force = false): Promise<LiveQuot
   return currentQuotes(tickers)
 }
 
-export function useLiveQuotes(tickers: string[]): LiveQuotesState {
+// `refreshMs` lets a focused view (the detail page's single ticker) poll far
+// faster than the dashboard's whole-universe default.
+export function useLiveQuotes(tickers: string[], refreshMs = REFRESH_MS): LiveQuotesState {
   const tickerKey = [...new Set(tickers.map(ticker => ticker.toUpperCase()))].sort().join(',')
   const normalizedTickers = useMemo(() => tickerKey ? tickerKey.split(',') : [], [tickerKey])
   const [state, setState] = useState<LiveQuotesState>(() => {
@@ -149,7 +151,7 @@ export function useLiveQuotes(tickers: string[]): LiveQuotesState {
   const runRefresh = useCallback((force: boolean) => {
     if (!normalizedTickers.length) return
     setState(prev => ({ ...prev, isRefreshing: true, error: undefined }))
-    void refreshQuotes(normalizedTickers, force)
+    void refreshQuotes(normalizedTickers, force, refreshMs)
       .then(quotes => {
         setState(prev => ({ ...prev, quotes, updatedAt: latestTimestamp(quotes), isRefreshing: false }))
       })
@@ -157,17 +159,21 @@ export function useLiveQuotes(tickers: string[]): LiveQuotesState {
         const quotes = currentQuotes(normalizedTickers)
         setState(prev => ({ ...prev, quotes, updatedAt: latestTimestamp(quotes), isRefreshing: false, error: 'Live quote refresh failed' }))
       })
-  }, [normalizedTickers])
+  }, [normalizedTickers, refreshMs])
 
   useEffect(() => {
     if (!normalizedTickers.length) return
     const initialRefresh = window.setTimeout(() => runRefresh(false), 0)
-    const timer = window.setInterval(() => runRefresh(false), REFRESH_MS)
+    // Don't poll while the tab is in the background; catch up on return.
+    const timer = window.setInterval(() => { if (!document.hidden) runRefresh(false) }, refreshMs)
+    const onVisible = () => { if (!document.hidden) runRefresh(false) }
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       window.clearTimeout(initialRefresh)
       window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [normalizedTickers, runRefresh])
+  }, [normalizedTickers, runRefresh, refreshMs])
 
   const refresh = useCallback(() => runRefresh(true), [runRefresh])
   return { ...state, refresh }
