@@ -1073,6 +1073,7 @@ export function StockDashboard() {
           <thead>
             <tr>
               <Th label="★" sk="favorite" tip="Mark this stock as a favorite for quick reference." {...thProps} />
+              <Th label="RS" sk="rsRank" tip="Relative Strength Rank — percentile performance vs. the rest of this list. Higher is stronger." {...thProps} />
               <Th label="#" tip="Rank within this list, based on the current sort." {...thProps} />
               <Th label="Ticker" sk="ticker" tip="Stock ticker symbol — click it to open a detailed price chart." {...thProps} />
               <Th label="Company" sk="company" tip="Company name." {...thProps} />
@@ -1087,7 +1088,6 @@ export function StockDashboard() {
               <Th label="Chart 1M" tip="30-day price sparkline." {...thProps} />
               <Th label="Chart 1Y" tip="1-year price sparkline." {...thProps} />
               <Th label="Δ Highs" sk="deltaHighs" tip="Percent below the stock's 52-week high." {...thProps} />
-              <Th label="RS" sk="rsRank" tip="Relative Strength Rank — percentile performance vs. the rest of this list. Higher is stronger." {...thProps} />
               <Th label="RSI(14)" tip="14-period Relative Strength Index — a momentum gauge. Above 70 is overbought, below 30 is oversold." {...thProps} />
               <Th label="1W %" sk="ret1W" tip="Price return over the trailing 1 week." {...thProps} />
               <Th label="1M %" sk="ret1M" tip="Price return over the trailing 1 month." {...thProps} />
@@ -1144,6 +1144,19 @@ export function StockDashboard() {
                     >
                       {isFavorite ? '★' : '☆'}
                     </button>
+                  </td>
+
+                  {/* RS Rank */}
+                  <td style={{ ...sortCell('rsRank'), padding: '7px 8px', textAlign: 'center', borderBottom: cellBorder }}>
+                    <span style={{
+                      display: 'inline-block',
+                      background: s.rsRank >= 90 ? 'rgba(72,187,120,0.2)' : s.rsRank >= 70 ? 'rgba(246,173,85,0.15)' : 'rgba(252,129,129,0.15)',
+                      color: s.rsRank >= 90 ? '#2f855a' : s.rsRank >= 70 ? '#c05621' : '#c53030',
+                      fontWeight: 700, fontSize: 11.5,
+                      borderRadius: 4, padding: '2px 7px',
+                    }}>
+                      {s.rsRank}
+                    </span>
                   </td>
 
                   {/* Rank */}
@@ -1270,19 +1283,6 @@ export function StockDashboard() {
                     </span>
                   </td>
 
-                  {/* RS Rank */}
-                  <td style={{ ...sortCell('rsRank'), padding: '7px 8px', textAlign: 'center', borderBottom: cellBorder }}>
-                    <span style={{
-                      display: 'inline-block',
-                      background: s.rsRank >= 90 ? 'rgba(72,187,120,0.2)' : s.rsRank >= 70 ? 'rgba(246,173,85,0.15)' : 'rgba(252,129,129,0.15)',
-                      color: s.rsRank >= 90 ? '#2f855a' : s.rsRank >= 70 ? '#c05621' : '#c53030',
-                      fontWeight: 700, fontSize: 11.5,
-                      borderRadius: 4, padding: '2px 7px',
-                    }}>
-                      {s.rsRank}
-                    </span>
-                  </td>
-
                   {/* RSI(14) */}
                   <td style={{ padding: '7px 8px', textAlign: 'center', borderBottom: cellBorder }}>
                     {(() => {
@@ -1328,14 +1328,14 @@ export function StockDashboard() {
           </tbody>
           <tfoot>
             <tr style={{ background: t.panelBg, borderTop: `2px solid ${t.borderControl}` }}>
-              <td colSpan={6} style={{ padding: '10px 8px', color: t.textMuted, fontSize: 11 }}>
+              <td colSpan={7} style={{ padding: '10px 8px', color: t.textMuted, fontSize: 11 }}>
                 Sum / Avg
               </td>
               <td style={{ padding: '10px 8px', textAlign: 'right', color: t.textSecondary, fontWeight: 700, fontSize: 12 }}>
                 {totalMktCap}
               </td>
               <td colSpan={1} />
-              <td colSpan={16} />
+              <td colSpan={15} />
             </tr>
           </tfoot>
         </table>
