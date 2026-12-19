@@ -19,7 +19,7 @@ const STEPS: Step[] = [
   {
     title: '2. Sort any column',
     image: '02-sorting.png',
-    body: 'Click any column header — Company, Price, % YTD, RS Rank, RSI(14), the period returns, anything with a sort arrow — to reorder the table. Click again to reverse direction. Here the table is sorted alphabetically by Company instead of the default % YTD ranking.',
+    body: 'Click any column header — Company, Price, % YTD, RS Rank, RSI(14), the period returns, anything with a sort arrow — to reorder the table. Click again to reverse direction. Here the table is sorted alphabetically by Company instead of the default RS Rank ordering.',
   },
   {
     title: '3. Search by ticker or name',
